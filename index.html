@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平行互見表 · OneDrive 連線測試</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6470,#9aa7ad);--line:light-dark(#dde2e6,#24323a);--teal:#0b5d63;--teal2:light-dark(#0b5d63,#4fb3b9);--ok:light-dark(#11733b,#5fd08c);--bad:light-dark(#b3261e,#ff8a80);--card:light-dark(#f6f8f9,#132027)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:var(--teal);color:#fff;padding:28px 16px 24px}
+header div,main{max-width:720px;margin:0 auto}
+h1{font-size:clamp(26px,6vw,38px);line-height:1.1;margin:0 0 6px}
+header p{margin:0;opacity:.85}
+main{padding:20px 16px 60px}
+h2{font-size:19px;margin:28px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--teal2);outline-offset:2px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--teal2);background:var(--teal);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--teal2)}
+button:disabled{opacity:.45;cursor:default}
+code.uri{display:block;word-break:break-all;background:var(--bg);border:1px dashed var(--line);padding:8px 10px;border-radius:8px;margin-top:6px}
+ol.steps{list-style:none;padding:0;margin:0}
+ol.steps li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.steps li:last-child{border:0}
+.ic{font-weight:700;text-align:center}
+.s-wait .ic{color:var(--mute)}.s-run .ic{color:var(--teal2)}.s-ok .ic{color:var(--ok)}.s-bad .ic{color:var(--bad)}
+.d{color:var(--mute);font-size:14px;white-space:pre-wrap;word-break:break-word}
+.verdict{margin-top:14px;padding:14px 16px;border-radius:10px;font-weight:600;display:none}
+.verdict.ok{display:block;background:light-dark(#e6f4ea,#10291b);color:var(--ok)}
+.verdict.bad{display:block;background:light-dark(#fdecea,#2e1514);color:var(--bad)}
+.verdict span{display:block;font-weight:400;color:var(--ink);margin-top:6px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+</head>
+<body>
+<header><div>
+<h1>OneDrive 連線測試</h1>
+<p>確認「平行互見表」能不能用你的公司帳號讀寫 OneDrive。手機、電腦各測一次。</p>
+</div></header>
+<main>
+
+<h2>1. 設定（只要填一次）</h2>
+<div class="card">
+<label for="cid">應用程式 (用戶端) 識別碼 Client ID</label>
+<input id="cid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+<label for="tid">目錄 (租用戶) 識別碼 Tenant ID</label>
+<input id="tid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+<p class="hint">兩個都在 Entra「應用程式註冊」→ 你的 app →「概觀」頁。</p>
+<label>重新導向 URI（註冊 app 時要貼這個，平台選「單頁應用程式 SPA」）</label>
+<code class="uri" id="ruri"></code>
+<div class="row"><button id="save" class="alt">儲存設定</button><button id="copy" class="alt">複製重新導向 URI</button><button id="share" class="alt">複製手機用網址</button></div>
+<p class="hint">「手機用網址」帶有上面兩組識別碼，傳到手機（Teams、LINE 都可）打開就不用再輸入。</p>
+</div>
+
+<h2>2. 執行測試</h2>
+<div class="card">
+<div class="row" style="margin-top:0"><button id="go">登入並開始測試</button><button id="out" class="alt">登出</button></div>
+<ol class="steps" id="steps" style="margin-top:12px"></ol>
+<div class="verdict" id="verdict"></div>
+</div>
+
+<h2>3. 各裝置的測試紀錄</h2>
+<div class="card">
+<p class="hint" style="margin-top:0">每台裝置測試成功都會在 OneDrive 的「平行互見表/連線測試」資料夾留一個檔案。手機和電腦都測過後，這裡應該看得到兩筆，代表兩邊讀寫的是同一個地方。</p>
+<div id="files" class="d">尚未讀取</div>
+</div>
+
+</main>
+<script src="msal-browser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'pxhj-onedrive-test';
+const SCOPES = ['User.Read', 'Files.ReadWrite'];
+const FOLDER = '平行互見表/連線測試';
+const redirectUri = location.origin + location.pathname;
+$('ruri').textContent = redirectUri;
+
+let cfg = {};
+try { cfg = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+const qs = new URLSearchParams(location.search);
+if (qs.get('cid')) {
+  cfg = {cid: qs.get('cid').trim(), tid: (qs.get('tid') || '').trim()};
+  try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+  history.replaceState(null, '', redirectUri);
+}
+$('cid').value = cfg.cid || '';
+$('tid').value = cfg.tid || '';
+
+const STEPS = [
+  ['login', '登入公司帳號並取得授權'],
+  ['me', '讀取你的帳號資料'],
+  ['drive', '找到你的 OneDrive'],
+  ['write', '寫入測試檔'],
+  ['read', '讀回測試檔並比對內容'],
+  ['list', '列出各裝置的測試紀錄'],
+];
+const state = {};
+function draw() {
+  $('steps').innerHTML = STEPS.map(([k, t]) => {
+    const s = state[k] || {st: 'wait'};
+    const ic = {wait: '○', run: '…', ok: '✓', bad: '✕'}[s.st];
+    return `<li class="s-${s.st}"><span class="ic">${ic}</span><div>${esc(t)}${s.d ? `<div class="d">${esc(s.d)}</div>` : ''}</div></li>`;
+  }).join('');
+}
+function set(k, st, d) { state[k] = {st, d}; draw(); }
+function verdict(ok, title, body) {
+  const v = $('verdict');
+  v.className = 'verdict ' + (ok ? 'ok' : 'bad');
+  v.innerHTML = esc(title) + (body ? `<span>${esc(body)}</span>` : '');
+}
+draw();
+
+const EXPLAIN = [
+  [/AADSTS90094|AADSTS90095|admin.?approval|need admin|管理員/i, '公司要求「系統管理員核准」才能讓這個 app 存取 OneDrive。\n→ 這代表 IT 有擋自建 app。可以截圖這個畫面詢問 IT 能否核准，或改用個人 OneDrive / 電腦當主機的方案。'],
+  [/AADSTS65001/i, '還沒同意授權。請再按一次「登入並開始測試」，在微軟頁面按「接受」。'],
+  [/AADSTS50011/i, '重新導向 URI 不符合。請確認 Entra 裡登記的 URI 和上面顯示的完全一樣（包含最後的斜線），且平台是「單頁應用程式」。'],
+  [/AADSTS700016/i, '找不到這個 Client ID。請確認 Client ID 和 Tenant ID 有貼對，而且是同一個 app 的。'],
+  [/AADSTS90002|AADSTS900023/i, 'Tenant ID 有誤，請重新複製。'],
+  [/AADSTS50194/i, '這個 app 設定成「僅此組織」，一定要填 Tenant ID。'],
+  [/AADSTS53000|AADSTS53003|AADSTS530003|Conditional Access|條件式存取/i, '公司的「條件式存取」擋下了這台裝置（常見於未受公司管理的手機）。\n→ 若電腦能通過、手機不行，代表公司只允許受管理的裝置，需要問 IT。'],
+  [/AADSTS9002326|Cross-origin token redemption/i, 'Entra 裡的平台類型不是「單頁應用程式 (SPA)」。請把重新導向 URI 移到 SPA 平台下。'],
+  [/accessDenied|403/i, 'OneDrive 拒絕存取（403）。可能是公司限制第三方 app 存取檔案，或你的帳號沒有開 OneDrive。'],
+  [/mysite not found|ResourceNotFound|404/i, '找不到你的 OneDrive。可能還沒啟用：請先用瀏覽器打開一次 OneDrive（office.com → OneDrive），再回來重測。'],
+];
+function explain(err) {
+  const msg = (err && (err.errorMessage || err.message)) || String(err);
+  const hit = EXPLAIN.find(([re]) => re.test(msg) || re.test(err && err.errorCode || ''));
+  return {msg, hint: hit ? hit[1] : '把這段錯誤訊息截圖給 Claude 看。'};
+}
+
+let app = null;
+async function getApp() {
+  if (app) return app;
+  if (!cfg.cid) throw new Error('請先填 Client ID 並儲存。');
+  app = new msal.PublicClientApplication({
+    auth: {clientId: cfg.cid, authority: 'https://login.microsoftonline.com/' + (cfg.tid || 'organizations'), redirectUri},
+    cache: {cacheLocation: 'localStorage'},
+  });
+  await app.initialize();
+  return app;
+}
+
+function device() {
+  const u = navigator.userAgent;
+  const os = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : '其他';
+  const br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox/.test(u) ? 'Firefox' : '瀏覽器';
+  return {os, br, label: `${os}-${br}`};
+}
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+async function graph(token, path, opt = {}) {
+  const r = await fetch('https://graph.microsoft.com/v1.0' + path, {...opt, headers: {Authorization: 'Bearer ' + token, ...(opt.headers || {})}});
+  const text = await r.text();
+  if (!r.ok) {
+    let m = text; try { const j = JSON.parse(text); m = `${j.error.code}: ${j.error.message}`; } catch (e) {}
+    throw new Error(`${r.status} ${m}`);
+  }
+  try { return JSON.parse(text); } catch (e) { return text; }
+}
+
+async function token(a, account) {
+  try {
+    return (await a.acquireTokenSilent({scopes: SCOPES, account})).accessToken;
+  } catch (e) {
+    await a.acquireTokenRedirect({scopes: SCOPES, account});
+    return null;
+  }
+}
+
+let cur = 'login';
+async function run(account) {
+  const a = await getApp();
+  try {
+    cur = 'login'; set('login', 'ok', account.username);
+    cur = 'me'; set('me', 'run');
+    const tk = await token(a, account); if (!tk) return;
+    const me = await graph(tk, '/me?$select=displayName,mail,userPrincipalName');
+    set('me', 'ok', `${me.displayName}（${me.mail || me.userPrincipalName}）`);
+
+    cur = 'drive'; set('drive', 'run');
+    const dr = await graph(tk, '/me/drive?$select=driveType,quota,webUrl');
+    const kind = dr.driveType === 'business' ? '公司 OneDrive（商務版）' : dr.driveType === 'personal' ? '個人 OneDrive' : dr.driveType;
+    const gb = dr.quota && dr.quota.total ? `，容量 ${(dr.quota.total / 2**30).toFixed(0)} GB` : '';
+    set('drive', 'ok', kind + gb);
+
+    cur = 'write'; set('write', 'run');
+    const dev = device();
+    const body = {測試時間: stamp(), 裝置: dev.os, 瀏覽器: dev.br, 隨機碼: Math.random().toString(36).slice(2, 10)};
+    const path = `/me/drive/root:/${encodeURI(FOLDER)}/${encodeURIComponent(dev.label + '.json')}:/content`;
+    await graph(tk, path, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body, null, 2)});
+    set('write', 'ok', `OneDrive/${FOLDER}/${dev.label}.json`);
+
+    cur = 'read'; set('read', 'run');
+    const back = await graph(tk, path);
+    if (back.隨機碼 !== body.隨機碼) throw new Error('讀回的內容和寫入的不一樣');
+    set('read', 'ok', '內容一致');
+
+    cur = 'list'; set('list', 'run');
+    const ls = await graph(tk, `/me/drive/root:/${encodeURI(FOLDER)}:/children?$select=name,lastModifiedDateTime`);
+    const rows = await Promise.all(ls.value.filter(f => f.name.endsWith('.json')).map(async f => {
+      try { const j = await graph(tk, `/me/drive/root:/${encodeURI(FOLDER)}/${encodeURIComponent(f.name)}:/content`); return j; } catch (e) { return {裝置: f.name, 測試時間: '讀取失敗'}; }
+    }));
+    $('files').innerHTML = `<table><tr><th>裝置</th><th>瀏覽器</th><th>最後測試</th></tr>${rows.map(r => `<tr><td>${esc(r.裝置)}</td><td>${esc(r.瀏覽器 || '')}</td><td>${esc(r.測試時間)}</td></tr>`).join('')}</table>`;
+    set('list', 'ok', `共 ${rows.length} 台裝置`);
+    verdict(true, '✓ 這台裝置可以讀寫你的 OneDrive', rows.length > 1 ? '手機和電腦都通過的話，就可以用 OneDrive 存平行互見表的資料。' : '接著用另一台裝置（手機或電腦）打開同一個網址再測一次。');
+  } catch (e) {
+    const x = explain(e);
+    set(cur, 'bad', x.msg);
+    verdict(false, '✕ 卡在這一步', x.hint);
+  }
+}
+
+$('save').onclick = () => {
+  cfg = {cid: $('cid').value.trim(), tid: $('tid').value.trim()};
+  try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+  app = null;
+  verdict(true, '已儲存設定', '');
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(redirectUri); $('copy').textContent = '已複製'; } catch (e) { $('copy').textContent = '請手動複製'; }
+};
+$('share').onclick = async () => {
+  const c = {cid: $('cid').value.trim(), tid: $('tid').value.trim()};
+  if (!c.cid) { verdict(false, '請先填 Client ID', ''); return; }
+  const u = redirectUri + '?cid=' + encodeURIComponent(c.cid) + (c.tid ? '&tid=' + encodeURIComponent(c.tid) : '');
+  try { await navigator.clipboard.writeText(u); $('share').textContent = '已複製'; } catch (e) { verdict(true, '手機用網址', u); }
+};
+$('go').onclick = async () => {
+  try {
+    if (!cfg.cid) { $('save').click(); }
+    const a = await getApp();
+    const acc = a.getAllAccounts()[0];
+    if (acc) return run(acc);
+    set('login', 'run', '前往微軟登入頁…');
+    await a.loginRedirect({scopes: SCOPES, prompt: 'select_account'});
+  } catch (e) {
+    const x = explain(e); set('login', 'bad', x.msg); verdict(false, '✕ 無法登入', x.hint);
+  }
+};
+$('out').onclick = async () => {
+  try { const a = await getApp(); await a.logoutRedirect({postLogoutRedirectUri: redirectUri}); } catch (e) { localStorage.clear(); location.reload(); }
+};
+
+(async () => {
+  if (typeof msal === 'undefined') { verdict(false, '✕ 登入元件沒有載入', '請確認 msal-browser.min.js 和 index.html 放在同一個資料夾。'); return; }
+  if (!cfg.cid) return;
+  try {
+    const a = await getApp();
+    const res = await a.handleRedirectPromise();
+    const acc = (res && res.account) || a.getAllAccounts()[0];
+    if (res && acc) run(acc);
+    else if (acc) set('login', 'ok', acc.username + '（已登入，按上方按鈕開始測試）');
+  } catch (e) {
+    const x = explain(e); set('login', 'bad', x.msg); verdict(false, '✕ 登入失敗', x.hint);
+  }
+})();
+}
+</script>
+</body>
+</html>
